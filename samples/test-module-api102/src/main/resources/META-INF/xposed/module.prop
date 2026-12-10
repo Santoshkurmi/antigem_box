@@ -1,0 +1,4 @@
+minApiVersion=102
+targetApiVersion=102
+staticScope=false
+description=Deterministic Modern libxposed API 102 sample module for AntiGem Box (tests HookBuilder + Hooker Chain + getRemotePreferences).

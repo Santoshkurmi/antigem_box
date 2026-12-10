@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:name=".BoxApplication"
+        android:allowBackup="false"
+        android:extractNativeLibs="true"
+        android:label="@string/app_name"
+        android:multiArch="true"
+        android:requestLegacyExternalStorage="true"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.AntiGemBox"
+        android:usesCleartextTraffic="true"
+        tools:replace="android:allowBackup">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Host-process IPC bridge between :p0..:p49 virtual app processes and AntiGem Box Xposed manager -->
+        <provider
+            android:name="ai.antigem.box.xposed.ipc.BoxXposedBridgeProvider"
+            android:authorities="${applicationId}.xposed.bridge"
+            android:exported="false" />
+
+        <!-- Host-process Binder channel registry for in-process isolated UI automation -->
+        <provider
+            android:name="ai.antigem.box.mcp.automation.BoxAutomationProvider"
+            android:authorities="${applicationId}.mcp.automation"
+            android:exported="false" />
+
+        <!-- Foreground service keeping the standalone PC MCP HTTP/SSE server alive -->
+        <service
+            android:name="ai.antigem.box.mcp.server.BoxMcpService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Local developer MCP bridge server for isolated virtual app automation" />
+        </service>
+
+        <!-- Standalone companion Binder handshake for AntiGem (ai.antigem / ai.antidev); zero sharedUserId -->
+        <service
+            android:name="ai.antigem.box.mcp.companion.BoxCompanionService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="ai.antigem.box.action.COMPANION_BRIDGE" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

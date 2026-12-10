@@ -1,0 +1,54 @@
+# Gradle & Kotlin caches
+.gradle/
+.kotlin/
+build/
+**/build/
+*.hprof
+
+# Native / CMake / NDK build outputs
+.cxx/
+**/.cxx/
+.externalNativeBuild/
+**/.externalNativeBuild/
+**/obj/
+**/*.o
+**/*.d
+
+# Local machine & IDE files
+local.properties
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Signing keys & secrets (never commit)
+*.jks
+*.keystore
+*.p12
+*.pem
+keystore.properties
+
+# Built Android packages & debug artifacts
+*.apk
+*.apks
+*.aab
+*.dex
+captures/
+*.log
+*.tmp
+
+# Agent & scratch directories
+.gemini/
+scratch/
+
+# Vendored third_party/lsplant non-build docs, CI & benchmarks (not used by CMake)
+xposed-lsplant/third_party/lsplant/docs/
+xposed-lsplant/third_party/lsplant/.github/
+xposed-lsplant/third_party/lsplant/lsplant/src/main/jni/external/dex_builder/external/parallel_hashmap/benchmark/
+xposed-lsplant/third_party/lsplant/lsplant/src/main/jni/external/dex_builder/external/parallel_hashmap/examples/
+xposed-lsplant/third_party/lsplant/lsplant/src/main/jni/external/dex_builder/external/parallel_hashmap/html/
+xposed-lsplant/third_party/lsplant/lsplant/src/main/jni/external/dex_builder/external/parallel_hashmap/tests/
