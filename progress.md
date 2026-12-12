@@ -84,10 +84,10 @@ flowchart TB
   - Supports **Streamable HTTP (`POST /mcp`, up to 64 MB payloads)**, **Legacy SSE (`GET /sse` + `POST /messages`)**, and **`GET /health` / `GET /tools`**.
   - Exposes **29 MCP tools** (`0.4.0-m4`):
     - **Engine & Diagnostics (2):** `box_status`, `box_run_self_tests`
-    - **Spaces & Apps (9):** `box_list_spaces`, `box_create_space`, `box_delete_space`, `box_list_host_apps`, `box_clone_app`, `box_install_apk`, `box_list_apps`, `box_launch_app`, `box_stop_app`, `box_uninstall_app` *(10 tools)*
-    - **Device Identity & Virtual Gallery (3):** `box_device_profile`, `box_push_media`, `box_list_media`
+    - **Spaces & Apps (10):** `box_list_spaces`, `box_create_space`, `box_delete_space`, `box_list_host_apps`, `box_clone_app`, `box_install_apk`, `box_list_cloned_apps`, `box_launch_app`, `box_stop_app`, `box_uninstall_app`
+    - **Device Identity & Virtual Gallery (3):** `box_set_device_profile`, `box_push_media`, `box_list_media`
     - **Virtual Xposed & Remote Prefs (5):** `box_list_xposed_modules`, `box_set_xposed_config`, `box_get_xposed_prefs`, `box_set_xposed_prefs`, `box_get_xposed_logs`
-    - **In-Process Isolated UI Automation (9):** `app_list_active`, `app_get_ui_tree`, `app_screenshot`, `app_tap`, `app_type_text`, `app_scroll`, `app_press_key`, `app_wait_for`, `app_find_elements`
+    - **In-Process Isolated UI Automation (9):** `app_list_active`, `app_inspect`, `app_get_ui_tree`, `app_screenshot`, `app_tap`, `app_type_text`, `app_scroll`, `app_press_key`, `app_wait_for`
 - [x] **Live MCP Tab UI (`McpTab.kt`)**: AntiGem Companion Bridge toggle & live `READY`/`PAIRED`/`DISABLED` card, PC server Start/Stop, port & LAN/Bearer config, copyable `adb forward` / `curl` / PC MCP JSON snippets, live connected cloned-app channel list with 1-tap **In-Process UI Tree Inspector**, and real-time MCP tool call feed.
 
 ### Milestone 4 — On-Device Android 16 Hardening, Virtualized Prefs/Media & Deterministic Suite ✅ (Android 16 `CPH2487` Verified)
@@ -139,7 +139,7 @@ flowchart TB
 ## 3. What Is Left
 
 - [ ] **Live On-Device Companion Integration Pass (`TC-36`–`TC-40`)**: Install both updated debug APKs (`ai.antigem.box` + `ai.antidev`) on device and verify the live Binder handshake, allowlist denials/approvals, and agent `box_mcp` tool execution end-to-end.
-- [ ] **Physical Android 14 & Android 15 Device Regression Pass**: Validate LSPlant + `Bcore` proxies on physical Android 14 and Android 15 devices (Android 16 OnePlus `CPH2487` is verified).
+- [ ] **Multi-Version ARM64 Emulator / Device Regression Pass (Android 8, 10, 12, 15, 17)**: Run the automated ARM64 matrix plan in Section 6 (Android 16 OnePlus `CPH2487` is verified).
 - [ ] **Release Distribution**: Publish signed release APKs to `https://github.com/antigem/antigem-box/releases` (matching `BoxFeature.RELEASES_URL` in `antiGem`).
 
 ---
@@ -320,3 +320,73 @@ curl -s -X POST http://127.0.0.1:8790/mcp \
   # Main AntiGem app companion integration check
   cd ../antiGem && ./gradlew :app:compileDebugKotlin --console=plain
   ```
+
+---
+
+## 6. Future Plan — Multi-Version ARM64 Emulator Testing Matrix (Android 8 / 10 / 12 / 15 / 17)
+
+Because `antigem_box` ships ARM-only native libraries (`libantigem_lsplant.so`, `libshadowhook.so`, `libblackbox.so` for `arm64-v8a` & `armeabi-v7a`) that inline-hook `libart.so` / `libc.so` directly in-process, **ARM64 (`arm64-v8a`) AVDs** must be used on `x86_64` hosts to validate the exact same binaries that ship to real Android phones (Android's `libndk_translation` on `x86_64` emulators cannot inline-hook `x86_64` `libart.so`).
+
+> **Performance & Disk Notes:**
+> - On an `x86_64` PC, `arm64-v8a` AVDs run via QEMU software emulation (~2–4 min boot per AVD); run headless with `-no-window -no-audio -no-boot-anim -gpu swiftshader_indirect`.
+> - Each system image uses ~1–1.5 GB of disk (~6–7 GB total for all 5 target images below).
+> - If ultra-fast KVM testing on `x86_64` AVDs is ever desired later, `x86_64` native support can be added by compiling `Dobby` for `x86_64` (using Dobby in place of ShadowHook on `x86_64` while keeping ShadowHook on ARM phones).
+
+### 6.1 Target Android Version Matrix
+
+| Android Version (API) | Why This Version Matters | System Image ID (`sdkmanager`) | AVD Name | LSPlant 6/6 | Multi-Space + Spoof (`ANDROID_ID`) | Dual Xposed + Hot-Reload | Compose + `app_wait_for` + Gallery | Status |
+|---|---|---|---|---|---|---|---|---|
+| **Android 8.0 (API 26)** | `minSdk` floor & Oreo ART | `system-images;android-26;google_apis;arm64-v8a` | `box_api26_arm64` | [ ] | [ ] | [ ] | [ ] | Pending |
+| **Android 10 (API 29)** | Scoped storage & pre-`AttributionSource` Binder | `system-images;android-29;google_apis;arm64-v8a` | `box_api29_arm64` | [ ] | [ ] | [ ] | [ ] | Pending |
+| **Android 12 (API 31)** | `AttributionSource` enforcement introduced | `system-images;android-31;google_apis;arm64-v8a` | `box_api31_arm64` | [ ] | [ ] | [ ] | [ ] | Pending |
+| **Android 15 (API 35)** | 16 KB page size + Android 14–15 freezer & permissions | `system-images;android-35;google_apis;arm64-v8a` | `box_api35_arm64` | [ ] | [ ] | [ ] | [ ] | Pending |
+| **Android 16 (API 36)** | Current flagship baseline (OnePlus `CPH2487`) | Real ARM64 device (`192.168.1.64:6666`) | — | [x] | [x] | [x] | [x] | **PASS ✅** |
+| **Android 17 (API 37.0)** | Next-gen `kSdkCinnamonBun` ART & latest Binder APIs | `system-images;android-37.0;google_apis;arm64-v8a` | `box_api37_arm64` | [ ] | [ ] | [ ] | [ ] | Pending |
+
+### 6.2 Step 1 — Download the ARM64 System Images (One-Time)
+```bash
+SDK="${ANDROID_HOME:-$HOME/android-sdk}"
+"$SDK/cmdline-tools/latest/bin/sdkmanager" \
+  "system-images;android-26;google_apis;arm64-v8a" \
+  "system-images;android-29;google_apis;arm64-v8a" \
+  "system-images;android-31;google_apis;arm64-v8a" \
+  "system-images;android-35;google_apis;arm64-v8a" \
+  "system-images;android-37.0;google_apis;arm64-v8a"
+```
+
+### 6.3 Step 2 — Create the 5 Headless ARM64 AVDs (One-Time)
+```bash
+AVD="$SDK/cmdline-tools/latest/bin/avdmanager"
+echo "no" | "$AVD" create avd -n box_api26_arm64 -k "system-images;android-26;google_apis;arm64-v8a" -d pixel_6 --force
+echo "no" | "$AVD" create avd -n box_api29_arm64 -k "system-images;android-29;google_apis;arm64-v8a" -d pixel_6 --force
+echo "no" | "$AVD" create avd -n box_api31_arm64 -k "system-images;android-31;google_apis;arm64-v8a" -d pixel_6 --force
+echo "no" | "$AVD" create avd -n box_api35_arm64 -k "system-images;android-35;google_apis;arm64-v8a" -d pixel_6 --force
+echo "no" | "$AVD" create avd -n box_api37_arm64 -k "system-images;android-37.0;google_apis;arm64-v8a" -d pixel_6 --force
+```
+
+### 6.4 Step 3 — Build Debug APKs & Run the Automated Matrix Runner
+Use the included zero-dependency runner [`scripts/run_emulator_matrix.py`](scripts/run_emulator_matrix.py) to boot each ARM64 AVD headless, install `app-debug.apk` + `mod82` + `mod102`, sideload `test-target-app` into Space 0 & Space 1, run the full MCP regression suite (`lsplant_init`, `self_tests_6`, `s0_identity_spoof`, `s0_xposed_initial`, `s0_xposed_hot_reload`, `s0_compose_input`, `s0_app_wait_for`, `s0_virtual_gallery`, `s0_flag_secure_screenshot`, `s1_isolation`), save JSON + `PixelCopy` screenshots under `build/emulator-reports/`, and shut down each AVD cleanly:
+
+```bash
+# 1. Build main APK + 3 deterministic sample APKs
+./gradlew :app:assembleDebug :samples:test-target-app:assembleDebug :samples:test-module-api82:assembleDebug :samples:test-module-api102:assembleDebug --console=plain
+
+# 2. Run against a single AVD (e.g. Android 17 first):
+python3 scripts/run_emulator_matrix.py --avd box_api37_arm64
+
+# 3. Or run the full 5-version ARM64 matrix sequentially:
+python3 scripts/run_emulator_matrix.py \
+  --avd box_api26_arm64 \
+  --avd box_api29_arm64 \
+  --avd box_api31_arm64 \
+  --avd box_api35_arm64 \
+  --avd box_api37_arm64
+
+# (Also works against any real connected ADB phone:)
+python3 scripts/run_emulator_matrix.py --serial 192.168.1.64:6666
+```
+
+### 6.5 What to Inspect If Any Version Fails
+- **Android 8 / 10 (`API 26` / `29`)**: Check `adb logcat -d | grep -E "LSPlant|ShadowHook|Bcore|AndroidRuntime"` for pre-Android-12 `AttributionSource` reflection guards or legacy `ActivityManager` Binder signatures.
+- **Android 12 / 15 (`API 31` / `35`)**: Check `ContentProviderStub` (`AttributionSource`), `IMediaRouterServiceProxy`, and `IActivityManagerProxy` permission checks.
+- **Android 17 (`API 37.0`)**: Check `LSPlant` `kSdkCinnamonBun` symbol resolution count (`box_status`), ART `ClassLinker`/`JniIdManager` hooks, and any newly added `IActivityManager` / `IPackageManager` / `ISettings` Binder methods in `Bcore`.
